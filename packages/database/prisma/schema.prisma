@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model comments {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  content   String @db.VarChar
+  post_id   String @db.Uuid
+  author_id String @db.Uuid
+  users     Users  @relation(fields: [author_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "comments_author_id_users_id_fk")
+  posts     posts  @relation(fields: [post_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "comments_post_id_posts_id_fk")
+}
+
+model groups {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  users_to_groups users_to_groups[]
+}
+
+model posts {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title     String
+  content   String
+  author_id String     @db.Uuid
+  comments  comments[]
+  users     Users      @relation(fields: [author_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "posts_author_id_users_id_fk")
+}
+
+model profile_info {
+  id       String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  metadata Json?
+  user_id  String @db.Uuid
+  users    Users  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "profile_info_user_id_users_id_fk")
+}
+
+model Users {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  email           String            @unique(map: "users_email_unique")
+  password        String
+  comments        comments[]
+  posts           posts[]
+  profile_info    profile_info[]
+  users_to_groups users_to_groups[]
+}
+
+model users_to_groups {
+  user_id  String @db.Uuid
+  group_id String @db.Uuid
+  groups   groups @relation(fields: [group_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "users_to_groups_group_id_groups_id_fk")
+  users    Users  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "users_to_groups_user_id_users_id_fk")
+
+  @@id([user_id, group_id], map: "pk")
+  @@index([user_id], map: "idx_user_id")
+}
